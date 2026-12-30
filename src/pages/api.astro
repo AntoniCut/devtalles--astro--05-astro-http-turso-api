@@ -1,0 +1,486 @@
+---
+
+/*
+    *  -------------------------------------------------  *
+    *  -----  api.astro  --  /src/pages/api.astro  -----  *
+    *  -------------------------------------------------  *
+ */
+
+import { getCollection } from "astro:content";
+import BaseHead from "@/src/components/BaseHead.astro";
+import Footer from "@/src/components/Footer.astro";
+import Header from "@/src/components/Header.astro";
+import { API_SECTIONS } from "@/src/data/api-endpoints";
+import { SITE_TITLE } from "@/src/consts";
+import type { ApiEndpoint, ApiSection, Client } from "@/src/interfaces/types";
+import { listClients } from "@/src/pages/api/clients/_helpers";
+
+
+/** - `modo ssr: los ids numéricos de clientes y los slugs de posts se leen en cada request` */
+export const prerender = false;
+
+/** - `título de la página de documentación api` */
+const pageTitle = `API — ${SITE_TITLE}`;
+
+/** - `descripción de la página de documentación api` */
+const pageDescription =
+    "Documentación de los endpoints HTTP del proyecto: posts, likes y clients.";
+
+/** - `clientes actuales para armar urls con id numérico real` */
+let clients: Client[] = [];
+
+//  -----  intentar leer los clientes de astro db  -----
+try {
+    //  -----  guardar los clientes actuales  -----
+    clients = await listClients();
+}
+
+//  -----  si la lectura falla, dejar la lista vacía  -----
+catch {
+    //  -----  la documentación sigue mostrando el placeholder :id  -----
+    clients = [];
+}
+
+/** - `posts del blog para armar los enlaces de lectura y likes` */
+let blogPosts: { id: string }[] = [];
+
+//  -----  intentar leer la colección del blog  -----
+try {
+    //  -----  guardar los posts actuales  -----
+    blogPosts = await getCollection("blog");
+}
+
+//  -----  si la colección falla, dejar la lista vacía  -----
+catch {
+    //  -----  la documentación conserva los enlaces de respaldo  -----
+    blogPosts = [];
+}
+
+/**
+ * --------------------------------------------------
+ * -----  `withLivePostLinks(sections, posts)`  -----
+ * --------------------------------------------------
+ * - Completa los enlaces de posts y likes con todos los slugs del blog.
+ */
+const withLivePostLinks = (sections: ApiSection[], posts: { id: string }[]): ApiSection[] => {
+
+    //  -----  si no hay posts, devolver la documentación original  -----
+    if (posts.length === 0)
+        //  -----  conservar los enlaces de respaldo  -----
+        return sections;
+
+    //  -----  reescribir solo la sección de posts  -----
+    return sections.map((section) => {
+
+        //  -----  si no es la sección de posts, dejarla igual  -----
+        if (section.id !== "posts")
+            //  -----  devolver la sección sin cambios  -----
+            return section;
+
+        //  -----  reescribir los casos de uso de posts  -----
+        return {
+            ...section,
+            useCases: section.useCases.map((useCase) => {
+
+                //  -----  reescribir cada endpoint del caso de uso  -----
+                return {
+                    ...useCase,
+                    endpoints: useCase.endpoints.map((endpoint) => {
+
+                        //  -----  el get por slug lista todos los posts  -----
+                        if (
+                            endpoint.method === "GET" &&
+                            endpoint.path === "/api/posts/:slug"
+                        ) {
+                            //  -----  devolver un enlace de lectura por post  -----
+                            return {
+                                ...endpoint,
+                                relatedLinks: posts.map((post) => ({
+                                    label: post.id,
+                                    path: `/api/posts/${post.id}`,
+                                })),
+                            };
+                        }
+
+                        //  -----  el get de likes lista todos los posts  -----
+                        if (
+                            endpoint.method === "GET" &&
+                            endpoint.path === "/api/posts/likes/:slug"
+                        ) {
+                            //  -----  devolver un enlace de likes por post  -----
+                            return {
+                                ...endpoint,
+                                relatedLinks: posts.map((post) => ({
+                                    label: post.id,
+                                    path: `/api/posts/likes/${post.id}`,
+                                })),
+                            };
+                        }
+
+                        //  -----  devolver el endpoint original  -----
+                        return endpoint;
+                    }),
+                };
+            }),
+        };
+    });
+};
+
+
+
+/**
+ * ----------------------------------------------------
+ * -----  `withLiveClientIds(sections, clients)`  -----
+ * ----------------------------------------------------
+ * - Sustituye `:id` por ids numéricos reales de los clientes actuales.
+ */
+const withLiveClientIds = (sections: ApiSection[], liveClients: Client[]): ApiSection[] => {
+
+    /** - `primer cliente disponible para las mutaciones` */
+    const sampleClient = liveClients[0];
+
+    //  -----  si no hay clientes, devolver la documentación original  -----
+    if (!sampleClient) {
+        //  -----  conservar los paths con :id  -----
+        return sections;
+    }
+
+    //  -----  reescribir solo la sección de clients  -----
+    return sections.map((section) => {
+
+        //  -----  si no es la sección de clients, dejarla igual  -----
+        if (section.id !== "clients") {
+            //  -----  devolver la sección sin cambios  -----
+            return section;
+        }
+
+        //  -----  reescribir los casos de uso de clients  -----
+        return {
+            ...section,
+            useCases: section.useCases.map((useCase) => {
+
+                //  -----  reescribir cada endpoint del caso de uso  -----
+                return {
+                    ...useCase,
+                    endpoints: useCase.endpoints.map((endpoint) => {
+
+                        //  -----  si el path no usa :id, dejar el endpoint igual  -----
+                        if (!endpoint.path.includes(":id")) {
+                            //  -----  devolver el endpoint original  -----
+                            return endpoint;
+                        }
+
+                        /** - `endpoint con id numérico real o enlaces a clientes` */
+                        const liveEndpoint: ApiEndpoint = {
+                            ...endpoint,
+                            path: endpoint.path.replace(
+                                ":id",
+                                String(sampleClient.id),
+                            ),
+                        };
+
+                        //  -----  en el get por id, listar clientes reales  -----
+                        if (endpoint.method === "GET") {
+                            //  -----  mostrar el path genérico y enlaces con id numérico  -----
+                            liveEndpoint.path = endpoint.path;
+                            liveEndpoint.relatedLinks = liveClients.map(
+                                (client) => ({
+                                    label: client.name,
+                                    path: `/api/clients/${client.id}`,
+                                }),
+                            );
+                        }
+
+                        //  -----  devolver el endpoint con ids reales  -----
+                        return liveEndpoint;
+                    }),
+                };
+            }),
+        };
+    });
+};
+
+/** - `secciones de la api con ids numéricos reales y enlaces de todos los posts` */
+const apiSections = withLiveClientIds(
+    withLivePostLinks(API_SECTIONS, blogPosts),
+    clients,
+);
+
+---
+
+<!doctype html>
+<html lang="es">
+    <head>
+        <BaseHead title={pageTitle} description={pageDescription} />
+    </head>
+    <body>
+        <Header />
+
+        <main>
+            <header class="page-header">
+                <h1>API HTTP</h1>
+                <p>
+                    Referencia de endpoints del proyecto. Los GET estáticos se
+                    pueden probar desde los enlaces. Las mutaciones requieren
+                    Postman o curl con body JSON.
+                </p>
+            </header>
+
+            <nav class="api-nav" aria-label="Secciones de la API">
+                <a href="#posts">Posts</a>
+                <a href="#clients">Clients</a>
+            </nav>
+
+            {apiSections.map((section) => (
+                <section id={section.id} class="api-section">
+                    <header class="section-header">
+                        <h2>{section.title}</h2>
+                        <p>{section.description}</p>
+                    </header>
+
+                    {section.useCases.map((useCase) => (
+                        <section class="use-case">
+                            <h3>{useCase.title}</h3>
+                            <p>{useCase.description}</p>
+
+                            <ul class="endpoint-list">
+                                {useCase.endpoints.map((endpoint) => (
+                                    <li class="endpoint-card">
+                                        <div class="endpoint-header">
+                                            <span
+                                                class={`method method-${endpoint.method.toLowerCase()}`}
+                                            >
+                                                {endpoint.method}
+                                            </span>
+                                            <span class="mode">
+                                                {endpoint.mode === "static"
+                                                    ? "estático"
+                                                    : "SSR"}
+                                            </span>
+                                        </div>
+
+                                        <h4>{endpoint.title}</h4>
+                                        <p>{endpoint.description}</p>
+
+                                        {endpoint.method === "GET" &&
+                                        endpoint.relatedLinks &&
+                                        endpoint.relatedLinks.length > 0 ? (
+                                            <>
+                                                <p>
+                                                    <code>{endpoint.path}</code>
+                                                </p>
+                                                <ul class="related-links">
+                                                    {endpoint.relatedLinks.map(
+                                                        (link) => (
+                                                            <li>
+                                                                <a
+                                                                    href={
+                                                                        link.path
+                                                                    }
+                                                                >
+                                                                    {link.label}
+                                                                </a>
+                                                            </li>
+                                                        ),
+                                                    )}
+                                                </ul>
+                                            </>
+                                        ) : endpoint.method === "GET" ? (
+                                            <p>
+                                                <a href={endpoint.path}>
+                                                    {endpoint.path}
+                                                </a>
+                                            </p>
+                                        ) : (
+                                            <p>
+                                                <code>{endpoint.path}</code>
+                                            </p>
+                                        )}
+
+                                        {endpoint.bodyExample && (
+                                            <figure>
+                                                <figcaption>
+                                                    Body JSON
+                                                </figcaption>
+                                                <pre><code>{endpoint.bodyExample}</code></pre>
+                                            </figure>
+                                        )}
+                                    </li>
+                                ))}
+                            </ul>
+                        </section>
+                    ))}
+                </section>
+            ))}
+        </main>
+
+        <Footer />
+    </body>
+</html>
+
+
+
+<style>
+
+    main {
+        width: min(960px, 100%);
+        margin: 0 auto;
+        padding: 2rem 1rem 4rem;
+    }
+
+    .page-header {
+        margin-bottom: 2.5rem;
+    }
+
+    .page-header p {
+        color: rgb(var(--gray));
+        max-width: 42rem;
+    }
+
+    .api-nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem 1.25rem;
+        margin-bottom: 2.5rem;
+        padding: 1rem 1.25rem;
+        border: 1px solid rgba(var(--gray), 25%);
+        border-radius: 12px;
+    }
+
+    .api-section {
+        margin-bottom: 3.5rem;
+    }
+
+    .section-header {
+        margin-bottom: 1.5rem;
+    }
+
+    .section-header p {
+        color: rgb(var(--gray));
+    }
+
+    .use-case {
+        margin-bottom: 3rem;
+    }
+
+    .use-case h3 {
+        margin-bottom: 0.5rem;
+    }
+
+    .use-case > p {
+        color: rgb(var(--gray));
+        margin-bottom: 1.25rem;
+    }
+
+    .endpoint-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 1rem;
+    }
+
+    .endpoint-card {
+        border: 1px solid rgba(var(--gray), 25%);
+        border-radius: 12px;
+        padding: 1.25rem;
+        background: rgb(var(--surface));
+    }
+
+    .endpoint-header {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin-bottom: 0.75rem;
+    }
+
+    .method {
+        display: inline-block;
+        padding: 0.2rem 0.55rem;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+    }
+
+    .method-get {
+        background: #e8f5e9;
+        color: #2e7d32;
+    }
+
+    .method-post {
+        background: #e3f2fd;
+        color: #1565c0;
+    }
+
+    .method-put {
+        background: #fff3e0;
+        color: #ef6c00;
+    }
+
+    .method-patch {
+        background: #f3e5f5;
+        color: #7b1fa2;
+    }
+
+    .method-delete {
+        background: #ffebee;
+        color: #c62828;
+    }
+
+    .mode {
+        font-size: 0.8rem;
+        color: rgb(var(--gray));
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .endpoint-card h3 {
+        margin: 0 0 0.5rem;
+        font-size: 1.1rem;
+    }
+
+    .endpoint-card p {
+        margin: 0 0 0.75rem;
+    }
+
+    .endpoint-card a {
+        word-break: break-all;
+    }
+
+    .related-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 1rem;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .related-links a {
+        font-size: 0.95rem;
+    }
+
+    figure {
+        margin: 0;
+    }
+
+    figcaption {
+        font-size: 0.85rem;
+        color: rgb(var(--gray));
+        margin-bottom: 0.35rem;
+    }
+
+    pre {
+        margin: 0;
+        padding: 1rem;
+        border-radius: 8px;
+        background: rgb(var(--gray-light));
+        overflow-x: auto;
+    }
+
+    code {
+        font-size: 0.9rem;
+    }
+
+</style>

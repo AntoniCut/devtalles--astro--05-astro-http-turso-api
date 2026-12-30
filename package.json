@@ -1,0 +1,61 @@
+{
+    "name": "05-astro-http-turso-api",
+    "type": "module",
+    "version": "0.0.1",
+    "engines": {
+        "node": ">=22.12.0"
+    },
+    "scripts": {
+        "dev": "node scripts/dev.mjs",
+        "dev:remote": "node scripts/dev.mjs --remote",
+        "logs": "tail -n 30 -f .astro/dev.log",
+        "stop": "node scripts/stop-dev.mjs",
+        "db:push:local": "astro db push",
+        "db:seed:local": "astro db execute db/seed.dev.ts",
+        "db:push": "astro db push --remote",
+        "db:seed": "astro db execute db/seed.dev.ts --remote",
+        "build:remote": "astro build --remote",
+        "deploy": "pnpm build:remote && wrangler deploy",
+        "preview": "astro preview",
+        "build": "astro build --remote",
+        "astro": "astro",
+        "format": "prettier --write \"**/*.{js,ts,astro,mjs,vue}\" && node scripts/post-prettier-style.mjs"
+    },
+    "scriptsDoc": {
+        "dev": "Servidor en segundo plano en :4321 con SQLite local (.astro/content.db). Usa Node, sin adapter Cloudflare, para que libSQL lea file:. El log queda en .astro/dev.log.",
+        "dev:remote": "Igual que dev, pero con astro dev --remote contra Turso. Requiere ASTRO_DB_REMOTE_URL y ASTRO_DB_APP_TOKEN en .env.",
+        "logs": "Sigue .astro/dev.log en la terminal actual (últimas 30 líneas). Ctrl+C corta solo el seguimiento.",
+        "stop": "Detiene el servidor de desarrollo en segundo plano de este proyecto.",
+        "db:push:local": "Ejecuta astro db push. Si hay credenciales de Turso en .env, el CLI empuja el esquema remoto.",
+        "db:seed:local": "Ejecuta db/seed.dev.ts en la base local. Arrancá antes pnpm dev y hacé una consulta para crear las tablas.",
+        "db:push": "Sincroniza el esquema de db/config.ts en Turso (--remote). Requiere .env.",
+        "db:seed": "Ejecuta db/seed.dev.ts en Turso (--remote). Requiere .env.",
+        "build:remote": "Build de producción contra Turso (--remote) → ./dist/. Requiere .env.",
+        "deploy": "build:remote + wrangler deploy a Cloudflare Workers.",
+        "preview": "Sirve el último build con astro preview.",
+        "build": "Igual que build:remote: astro build --remote contra Turso. Requiere .env.",
+        "astro": "CLI de Astro (pnpm astro …).",
+        "format": "Prettier (js, ts, astro, mjs, vue) y después scripts/post-prettier-style.mjs: 1 línea en blanco entre instrucciones y entre variables; 3 entre función y función, entre variable y función, y antes y después de cada interfaz."
+    },
+    "dependencies": {
+        "@astrojs/cloudflare": "13.7.0",
+        "@astrojs/db": "0.21.3",
+        "@astrojs/mdx": "6.0.3",
+        "@astrojs/rss": "^4.0.19",
+        "@astrojs/sitemap": "^3.7.4",
+        "@astrojs/vue": "7.0.3",
+        "astro": "6.4.8",
+        "canvas-confetti": "^1.9.4",
+        "lodash-es": "^4.18.1",
+        "sharp": "^0.35.0",
+        "vue": "^3.5.43",
+        "wrangler": "^4.131.2"
+    },
+    "devDependencies": {
+        "@types/canvas-confetti": "^1.9.0",
+        "@types/lodash-es": "^4.17.12",
+        "prettier": "^3.9.6",
+        "prettier-plugin-astro": "^1.0.0",
+        "typescript": "^5.8.3"
+    }
+}

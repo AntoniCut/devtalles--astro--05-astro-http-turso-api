@@ -1,0 +1,11 @@
+{
+    "name": "devtalles-antonydev-astro-05-astro-http-turso-api",
+    "compatibility_date": "2024-09-23",
+    "compatibility_flags": ["nodejs_compat"],
+    "kv_namespaces": [
+        {
+            "binding": "SESSION",
+            "id": "75e4b3f2ae6346118f62f543fbab6ee3"
+        }
+    ]
+}
