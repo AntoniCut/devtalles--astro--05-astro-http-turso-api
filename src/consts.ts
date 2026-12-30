@@ -8,7 +8,7 @@ import type { SiteMeta } from "@/src/interfaces/types";
 
 
 /** - `título global del sitio` */
-export const SITE_TITLE = "05 - Astro HTTP Turso API";
+export const SITE_TITLE = "Astro HTTP Turso API";
 
 /** - `descripción global del sitio` */
 export const SITE_DESCRIPTION = "Welcome to my website!";

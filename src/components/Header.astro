@@ -134,27 +134,31 @@ const faviconSrc = `${withBase("/favicon.png")}?v=${FAVICON_VERSION}`;
         top: 0;
         z-index: 10;
         margin: 0;
-        padding: 0 1em;
+        padding: 0 0.65em;
         background: rgb(var(--header-surface));
         box-shadow: 0 2px 8px rgba(0, 0, 0, 18%);
     }
     h2 {
+        min-width: 0;
         margin: 0;
-        font-size: 1em;
+        overflow: hidden;
+        font-size: 0.92em;
     }
 
     h2 a,
     h2 a.active {
         display: inline-flex;
         align-items: center;
-        gap: 0.5em;
+        gap: 0.35em;
+        max-width: 100%;
         text-decoration: none;
         white-space: nowrap;
     }
     h2 img {
         display: block;
+        flex-shrink: 0;
         width: auto;
-        height: 28px;
+        height: 24px;
         border-radius: 8px;
     }
     nav {
@@ -174,6 +178,7 @@ const faviconSrc = `${withBase("/favicon.png")}?v=${FAVICON_VERSION}`;
     }
     .header-tools {
         display: flex;
+        flex-shrink: 0;
         align-items: center;
         margin-left: auto;
     }
@@ -182,14 +187,18 @@ const faviconSrc = `${withBase("/favicon.png")}?v=${FAVICON_VERSION}`;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 44px;
-        height: 44px;
+        width: 36px;
+        height: 36px;
         margin: 0;
         padding: 0;
         color: rgb(var(--black));
         background: transparent;
         border: 0;
         cursor: pointer;
+    }
+    .theme-toggle svg {
+        width: 20px;
+        height: 20px;
     }
     .theme-toggle {
         background: rgb(var(--gray-light));
@@ -213,8 +222,8 @@ const faviconSrc = `${withBase("/favicon.png")}?v=${FAVICON_VERSION}`;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        width: 22px;
-        height: 16px;
+        width: 18px;
+        height: 13px;
     }
     .menu-toggle-bars span {
         display: block;
@@ -226,13 +235,13 @@ const faviconSrc = `${withBase("/favicon.png")}?v=${FAVICON_VERSION}`;
             opacity 0.2s ease;
     }
     .menu-toggle[aria-expanded="true"] .menu-toggle-bars span:nth-child(1) {
-        transform: translateY(7px) rotate(45deg);
+        transform: translateY(5.5px) rotate(45deg);
     }
     .menu-toggle[aria-expanded="true"] .menu-toggle-bars span:nth-child(2) {
         opacity: 0;
     }
     .menu-toggle[aria-expanded="true"] .menu-toggle-bars span:nth-child(3) {
-        transform: translateY(-7px) rotate(-45deg);
+        transform: translateY(-5.5px) rotate(-45deg);
     }
     .menu {
         display: none;
@@ -266,7 +275,41 @@ const faviconSrc = `${withBase("/favicon.png")}?v=${FAVICON_VERSION}`;
         padding: 0.5em;
         border-bottom: 0;
     }
-    @media (min-width: 700px) {
+    @media (min-width: 480px) {
+        header {
+            padding: 0 1em;
+        }
+        h2 {
+            font-size: 1em;
+        }
+        h2 a,
+        h2 a.active {
+            gap: 0.5em;
+        }
+        h2 img {
+            height: 28px;
+        }
+        .theme-toggle,
+        .menu-toggle {
+            width: 44px;
+            height: 44px;
+        }
+        .theme-toggle svg {
+            width: 26px;
+            height: 26px;
+        }
+        .menu-toggle-bars {
+            width: 22px;
+            height: 16px;
+        }
+        .menu-toggle[aria-expanded="true"] .menu-toggle-bars span:nth-child(1) {
+            transform: translateY(7px) rotate(45deg);
+        }
+        .menu-toggle[aria-expanded="true"] .menu-toggle-bars span:nth-child(3) {
+            transform: translateY(-7px) rotate(-45deg);
+        }
+    }
+    @media (min-width: 1024px) {
         h2 img {
             height: 32px;
         }
