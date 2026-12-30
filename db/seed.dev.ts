@@ -161,8 +161,8 @@ const seed = async (): Promise<void> => {
         {
             id: 5,
             name: "Pedro Sánchez",
-            age: 36,
-            isActive: false,
+            age: 54,
+            isActive: true,
         },
     ]);
 
