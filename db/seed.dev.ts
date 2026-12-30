@@ -164,6 +164,30 @@ const seed = async (): Promise<void> => {
             age: 54,
             isActive: true,
         },
+        {
+            id: 6,
+            name: "Juan Pérez",
+            age: 32,
+            isActive: true,
+        },
+        {
+            id: 7,
+            name: "Laura Martínez",
+            age: 29,
+            isActive: true,
+        },
+        {
+            id: 8,
+            name: "Luis García",
+            age: 40,
+            isActive: true,
+        },
+        {
+            id: 9,
+            name: "Marta López",
+            age: 31,
+            isActive: true,
+        },
     ]);
 
     /** - `posts del blog leídos desde el disco` */
